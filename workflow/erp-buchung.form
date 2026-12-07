@@ -1,0 +1,51 @@
+{
+  "components": [
+    {
+      "label": "Retouren-ID",
+      "type": "textfield",
+      "id": "Field_returnId",
+      "key": "returnId",
+      "readonly": true
+    },
+    {
+      "label": "Bestand im ERP gebucht",
+      "type": "checkbox",
+      "id": "Field_bestand",
+      "key": "bestandGebucht",
+      "defaultValue": false,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Art der Rückerstattung",
+      "type": "select",
+      "id": "Field_refundType",
+      "key": "refundType",
+      "values": [
+        {
+          "label": "Gutschrift (Rückzahlung)",
+          "value": "GUTSCHRIFT"
+        },
+        {
+          "label": "Gutschein (CRM)",
+          "value": "GUTSCHEIN"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Notiz",
+      "type": "textarea",
+      "id": "Field_erpNotiz",
+      "key": "erpNotiz"
+    }
+  ],
+  "type": "default",
+  "id": "erp-buchung",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 16
+}

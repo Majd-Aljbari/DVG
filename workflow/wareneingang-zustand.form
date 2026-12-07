@@ -1,0 +1,71 @@
+{
+  "components": [
+    {
+      "label": "Retouren-ID",
+      "type": "textfield",
+      "id": "Field_returnId",
+      "key": "returnId",
+      "readonly": true
+    },
+    {
+      "label": "Zustand des Artikels",
+      "type": "select",
+      "id": "Field_condition",
+      "key": "observedCondition",
+      "validate": {
+        "required": true
+      },
+      "values": [
+        {
+          "label": "Neuwertig",
+          "value": "AS_NEW"
+        },
+        {
+          "label": "Leichte Gebrauchsspuren",
+          "value": "MINOR_WEAR"
+        },
+        {
+          "label": "Deutlich getragen",
+          "value": "VISIBLY_WORN"
+        },
+        {
+          "label": "Beschädigt",
+          "value": "DAMAGED"
+        },
+        {
+          "label": "Etiketten fehlen",
+          "value": "MISSING_TAGS"
+        },
+        {
+          "label": "Teile fehlen",
+          "value": "MISSING_PARTS"
+        }
+      ]
+    },
+    {
+      "label": "Etiketten noch vorhanden",
+      "type": "checkbox",
+      "id": "Field_tags",
+      "key": "tagsPresent",
+      "defaultValue": false
+    },
+    {
+      "label": "Originalverpackung vorhanden",
+      "type": "checkbox",
+      "id": "Field_packaging",
+      "key": "originalPackaging",
+      "defaultValue": false
+    },
+    {
+      "label": "Notiz der Lagermitarbeiter:in",
+      "type": "textarea",
+      "id": "Field_note",
+      "key": "inspectorNote"
+    }
+  ],
+  "type": "default",
+  "id": "wareneingang-zustand",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 16
+}

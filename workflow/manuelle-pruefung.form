@@ -1,0 +1,62 @@
+{
+  "components": [
+    {
+      "label": "Retouren-ID",
+      "type": "textfield",
+      "id": "Field_returnId",
+      "key": "returnId",
+      "readonly": true
+    },
+    {
+      "label": "Beobachteter Zustand",
+      "type": "textfield",
+      "id": "Field_cond",
+      "key": "observedCondition",
+      "readonly": true
+    },
+    {
+      "label": "Begründung der automatischen Prüfung",
+      "type": "textfield",
+      "id": "Field_reason",
+      "key": "decisionReason",
+      "readonly": true
+    },
+    {
+      "label": "Notiz aus dem Wareneingang",
+      "type": "textarea",
+      "id": "Field_note",
+      "key": "inspectorNote",
+      "readonly": true
+    },
+    {
+      "label": "Entscheidung",
+      "type": "select",
+      "id": "Field_decision",
+      "key": "manualDecision",
+      "validate": {
+        "required": true
+      },
+      "values": [
+        {
+          "label": "Retoure akzeptieren",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Retoure ablehnen",
+          "value": "REJECTED"
+        }
+      ]
+    },
+    {
+      "label": "Begründung der Entscheidung",
+      "type": "textarea",
+      "id": "Field_rnote",
+      "key": "reviewerNote"
+    }
+  ],
+  "type": "default",
+  "id": "manuelle-pruefung",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 16
+}

@@ -1,0 +1,57 @@
+{
+  "components": [
+    {
+      "label": "Bestellnummer (bei Bedarf korrigieren)",
+      "type": "textfield",
+      "id": "Field_orderId",
+      "key": "orderId",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Grund, warum die Anmeldung nicht angenommen wurde",
+      "type": "textfield",
+      "id": "Field_eligibilityReason",
+      "key": "eligibilityReason",
+      "readonly": true
+    },
+    {
+      "label": "Absender der Anfrage",
+      "type": "textfield",
+      "id": "Field_senderEmail",
+      "key": "senderEmail",
+      "readonly": true
+    },
+    {
+      "label": "Kontakt mit Kund:in erfolgreich?",
+      "type": "select",
+      "id": "Field_kontaktErfolgreich",
+      "key": "kontaktErfolgreich",
+      "values": [
+        {
+          "label": "Ja, Angaben liegen nun vor",
+          "value": "JA"
+        },
+        {
+          "label": "Nein, Retoure ablehnen",
+          "value": "NEIN"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Notiz",
+      "type": "textarea",
+      "id": "Field_nachforderungNotiz",
+      "key": "nachforderungNotiz"
+    }
+  ],
+  "type": "default",
+  "id": "nachfordern",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 16
+}

@@ -1,0 +1,31 @@
+{
+  "components": [
+    {
+      "label": "Retouren-ID",
+      "type": "textfield",
+      "id": "Field_returnId",
+      "key": "returnId",
+      "readonly": true
+    },
+    {
+      "label": "Referenz der Gutschrift (Buchungsnummer)",
+      "type": "textfield",
+      "id": "Field_refundReference",
+      "key": "refundReference",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Notiz",
+      "type": "textarea",
+      "id": "Field_gutschriftNotiz",
+      "key": "gutschriftNotiz"
+    }
+  ],
+  "type": "default",
+  "id": "gutschrift",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "schemaVersion": 16
+}

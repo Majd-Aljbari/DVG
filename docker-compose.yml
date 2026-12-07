@@ -1,0 +1,99 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: shopeasy
+      RABBITMQ_DEFAULT_PASS: shopeasy_demo_password
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rest-api:
+    build: .
+    command: ["uvicorn", "app.rest_api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      AMQP_URL: amqp://shopeasy:shopeasy_demo_password@rabbitmq:5672/%2F
+      DATABASE_PATH: /data/returns.sqlite3
+    volumes:
+      - app_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  condition-service:
+    build: .
+    command: ["python", "-m", "app.condition_server"]
+    ports:
+      - "50051:50051"
+    environment:
+      DATABASE_PATH: /data/returns.sqlite3
+      GRPC_PORT: "50051"
+    volumes:
+      - app_data:/data
+
+  status-consumer:
+    build: .
+    command: ["python", "-m", "app.status_consumer"]
+    environment:
+      AMQP_URL: amqp://shopeasy:shopeasy_demo_password@rabbitmq:5672/%2F
+      DATABASE_PATH: /data/returns.sqlite3
+    volumes:
+      - app_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      rest-api:
+        condition: service_started
+
+  camunda-worker:
+    build: .
+    command: ["python", "-m", "app.camunda_worker"]
+    environment:
+      ZEEBE_ADDRESS: host.docker.internal:26500
+      CONDITION_SERVICE_TARGET: condition-service:50051
+      SMTP_HOST: ${OUT_SMTP_HOST:-mailpit}
+      SMTP_PORT: ${OUT_SMTP_PORT:-1025}
+      SMTP_USER: ${OUT_SMTP_USER:-}
+      SMTP_PASSWORD: ${OUT_SMTP_PASSWORD:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    depends_on:
+      - condition-service
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"   # Weboberfläche: http://localhost:8025 (Mails an Kunden)
+      - "1025:1025"
+
+  mail-adapter:
+    build: .
+    command: ["python", "-m", "app.mail_adapter"]
+    environment:
+      ZEEBE_ADDRESS: host.docker.internal:26500
+      SMTP_PORT: "2525"
+      IMAP_HOST: ${IMAP_HOST:-imap.gmail.com}
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      IMAP_POLL_SECONDS: ${IMAP_POLL_SECONDS:-10}
+    ports:
+      - "2525:2525"   # SMTP-Empfänger für eingehende Retouren-Mails
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq_data:
+  app_data:
