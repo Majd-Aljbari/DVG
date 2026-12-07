@@ -39,6 +39,7 @@ class ReturnCreate(BaseModel):
     orderId: str = Field(min_length=1, max_length=40)
     reasonText: str = Field(default="", max_length=500)
     customerEmail: str | None = Field(default=None, max_length=200)
+    reason: str = Field(default="CUSTOMER_MAIL", max_length=40)
 
 
 @app.get("/health")
@@ -65,9 +66,11 @@ def one_return(return_id: str) -> dict:
 
 @app.post("/returns", status_code=status.HTTP_201_CREATED)
 def create_return(request: ReturnCreate) -> dict:
-    """Legt eine Retoure (Status NEW) zu einer bekannten Bestellung an, z. B. aus einer Kunden-E-Mail."""
+    """Legt eine Retoure (Status NEW) zu einer bekannten Bestellung an, z. B. aus einer Kunden-E-Mail.
+    Ohne Angabe ist reason = CUSTOMER_MAIL; mit einem anderen Grund (z. B. SIZE_TOO_LARGE) simuliert der Aufruf
+    eine Retourenmeldung aus Webshop/Marktplatz, die der Abfrage-Prozess retouren-abfrage aufgreift."""
     try:
-        record = storage.create_return(request.orderId, request.reasonText, request.customerEmail)
+        record = storage.create_return(request.orderId, request.reasonText, request.customerEmail, request.reason)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
     return storage.to_api_return(record)

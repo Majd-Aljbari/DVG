@@ -19,7 +19,7 @@ import smtplib
 from email.message import EmailMessage
 
 import grpc
-from pyzeebe import Job, ZeebeWorker, create_insecure_channel
+from pyzeebe import Job, ZeebeClient, ZeebeWorker, create_insecure_channel
 from pyzeebe.errors import BusinessError
 
 import article_condition_service_pb2 as pb2
@@ -29,6 +29,7 @@ ZEEBE_ADDRESS = os.getenv("ZEEBE_ADDRESS", "host.docker.internal:26500")
 CONDITION_SERVICE_TARGET = os.getenv("CONDITION_SERVICE_TARGET", "condition-service:50051")
 GRPC_TIMEOUT_SECONDS = float(os.getenv("GRPC_TIMEOUT_SECONDS", "5"))
 TASK_TYPE = "check-condition"
+PROCESS_ID = os.getenv("PROCESS_ID", "retourenprozess")
 SMTP_HOST = os.getenv("SMTP_HOST", "mailpit")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
 SMTP_USER = os.getenv("SMTP_USER", "")
@@ -134,6 +135,16 @@ async def main() -> None:
         await asyncio.to_thread(send_mail, mailTo, mailSubject, mailText)
         log.info("Kundenmail an %s gesendet: %s", mailTo, mailSubject)
         return {"customerMailSent": True}
+
+    client = ZeebeClient(channel)
+
+    @worker.task(task_type="start-retourenprozess", timeout_ms=30000, variables_to_fetch=["startVariablen"])
+    async def start_retourenprozess(startVariablen: dict) -> dict[str, Any]:
+        """Wird vom Abfrage-Prozess je neuer REST-Retoure aufgerufen: startet eine eigene Bearbeitungsinstanz."""
+        response = await client.run_process(bpmn_process_id=PROCESS_ID, variables=startVariablen)
+        log.info("Bearbeitungsinstanz %s für REST-Retoure %s gestartet",
+                 response.process_instance_key, startVariablen.get("returnId"))
+        return {}
 
     log.info("Worker verbindet sich mit Zeebe unter %s und wartet auf Jobs vom Typ %s", ZEEBE_ADDRESS, TASK_TYPE)
     await worker.work()

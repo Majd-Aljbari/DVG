@@ -175,7 +175,8 @@ def check_eligibility(order_id: str) -> dict[str, Any]:
             "daysSinceDelivery": days, "windowDays": RETURN_WINDOW_DAYS}
 
 
-def create_return(order_id: str, reason_text: str, customer_email: str | None) -> dict[str, Any]:
+def create_return(order_id: str, reason_text: str, customer_email: str | None,
+                  reason: str = "CUSTOMER_MAIL") -> dict[str, Any]:
     order = get_order_master(order_id.strip().upper())
     if order is None:
         raise KeyError(f"Bestellung nicht gefunden: {order_id}")
@@ -193,8 +194,8 @@ def create_return(order_id: str, reason_text: str, customer_email: str | None) -
             """INSERT INTO returns
                (return_id, order_id, marketplace, status, reason, reason_text,
                 requested_at, updated_at, items_json, customer_json, return_label_url)
-               VALUES (?, ?, ?, 'NEW', 'CUSTOMER_MAIL', ?, ?, ?, ?, ?, NULL)""",
-            (return_id, order["order_id"], order["marketplace"], reason_text, now, now,
+               VALUES (?, ?, ?, 'NEW', ?, ?, ?, ?, ?, ?, NULL)""",
+            (return_id, order["order_id"], order["marketplace"], reason, reason_text, now, now,
              json.dumps(order["items"]), json.dumps(customer)),
         )
     record = get_return(return_id)

@@ -146,3 +146,40 @@ PYTHONPATH=app/generated:. python -m app.condition_client check \
 Der Prototyp verwendet Beispieldaten in SQLite. Er verbindet keine echten Amazon-/Zalando-Systeme und ersetzt weder ERP noch WMS. Die gRPC-Prüfung speichert ihr Ergebnis; sie ändert den Retourenstatus nicht selbst. Die Statusänderung wird separat über den REST-Aufruf und RabbitMQ verarbeitet.
 
 Die verwendete KI-Unterstützung für diesen Prototyp ist in [KI-Nutzung.md](./KI-Nutzung.md) dokumentiert.
+
+## Sprint 4: Eingang über den REST-Service (Abfrage-Prozess)
+
+Retouren kommen über zwei Eingänge in den Prozess `retourenprozess`:
+
+| Eingang | Wie | Start der Bearbeitungsinstanz |
+| --- | --- | --- |
+| E-Mail | `mail-adapter` liest das Postfach (IMAP) bzw. nimmt Mails auf Port 2525 an | `run_process("retourenprozess")` mit `orderId`, `senderEmail`, `mailSubject`, `mailBody` |
+| REST-Service (Webshop/Marktplätze) | Prozess `retouren-abfrage` fragt dauerhaft `GET /returns?status=NEW` ab | Job `start-retourenprozess` im `camunda-worker`, je Retoure eine eigene Instanz mit `kanal = "REST"` |
+
+Der Abfrage-Prozess (`workflow/retouren-abfrage.bpmn`) läuft als **eine dauerhafte Instanz**:
+abfragen → bereits gestartete und per Mail angelegte Retouren (`reason = CUSTOMER_MAIL`) herausfiltern →
+für jede neue Retoure eine Bearbeitungsinstanz starten (Multi-Instance) → gestartete Return-IDs merken →
+30 Sekunden warten → erneut abfragen. Ist der REST-Service nicht erreichbar, fängt ein Fehler-Ereignis
+das ab und die Abfrage läuft nach der Wartezeit weiter. Beenden: Variable `abfrageBeenden = true` in Operate setzen.
+
+Im Hauptprozess entscheidet das Gateway „Eingangskanal?“: Mail-Retouren werden per `POST /returns`
+angelegt, REST-Retouren existieren bereits und gehen direkt zu „Status auf Registriert setzen“.
+
+### Einrichten
+
+1. `docker compose up --build` (Worker und REST-API wurden geändert, daher `--build`).
+2. Im Camunda Modeler `retourenprozess7.bpmn`, `retouren-abfrage.bpmn` und die Formulare deployen.
+3. `retouren-abfrage` **einmal** starten (Modeler: Play-Button „Start instance“). Optional mit Variablen
+   `{"abfrageIntervall": "PT1M"}`.
+
+### Testfälle REST-Eingang
+
+| Testfall | Aktion | Erwartung |
+| --- | --- | --- |
+| REST, akzeptiert | Abfrage starten (Demo-Retoure RET-2026-00457 steht auf NEW); im Wareneingang „AS_NEW“ | eigene Instanz für RET-2026-00457, gRPC: ACCEPT, Erstattung |
+| REST, weitere Retoure | `python tools/neue_rest_retoure.py ORD-2026-118934` | nach ≤ 30 s neue Instanz; im Wareneingang „DAMAGED“ → abgelehnt bzw. „MISSING_TAGS“ → manuelle Prüfung |
+| REST, Frist abgelaufen | `python tools/neue_rest_retoure.py ORD-2026-118000` | Zulässigkeit „nein“ → Angaben nachfordern / Absage |
+| Keine Doppelstarts | mehrere Abfragerunden abwarten | pro Retoure genau eine Instanz in Operate |
+| REST-Service nicht erreichbar | `docker compose stop rest-api`, Abfrage beobachten, dann `docker compose start rest-api` | Abfrage-Instanz läuft über „REST-Service nicht erreichbar“ weiter und nimmt danach neue Retouren auf |
+
+Für `tools/neue_rest_retoure.py` reicht Python 3 ohne Zusatzpakete.
